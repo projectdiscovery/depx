@@ -46,7 +46,7 @@ cross-build:
 	GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o /dev/null ./cmd/depx
 	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o /dev/null ./cmd/depx
 
-# Mirrors .github/workflows/build-test.yml plus GoReleaser cross-compiles.
+# Mirrors .github/workflows/tests.yml plus GoReleaser cross-compiles.
 ci: fmt-check lint vulncheck build cross-build test race race-build
 
 install: build

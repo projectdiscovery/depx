@@ -29,7 +29,7 @@ Run the full local CI gate:
 make ci
 ```
 
-This runs `fmt-check`, `lint`, `vulncheck`, `build`, `test`, and race checks — the same jobs as `.github/workflows/build-test.yml`.
+This runs `fmt-check`, `lint`, `vulncheck`, `build`, `test`, and race checks — the same jobs as `.github/workflows/tests.yml`.
 
 Individual targets: `make fmt-check`, `make lint`, `make vulncheck`, `make test`.
 
