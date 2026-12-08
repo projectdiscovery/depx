@@ -29,7 +29,6 @@ jobs:
 
   fmt:
     name: gofmt
-    if: ${{ !endsWith(github.actor, '[bot]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -39,7 +38,6 @@ jobs:
 
   vulncheck:
     name: govulncheck
-    if: ${{ !endsWith(github.actor, '[bot]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
