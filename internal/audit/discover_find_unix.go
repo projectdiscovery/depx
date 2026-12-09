@@ -15,6 +15,7 @@ import (
 )
 
 // discoverLockfilesUnix finds only whitelisted lockfile names using find(1) with -prune.
+// Names match case-insensitively, like lockfile.IsRootName.
 // It never descends into node_modules, .git, etc.
 func discoverLockfilesUnix(root string) ([]string, error) {
 	root, err := filepath.Abs(root)
@@ -55,7 +56,8 @@ func discoverLockfilesUnix(root string) ([]string, error) {
 		if i > 0 {
 			args = append(args, "-o")
 		}
-		args = append(args, "-name", name)
+
+		args = append(args, "-iname", name)
 	}
 	args = append(args, ")", "-print")
 
