@@ -167,6 +167,80 @@ func TestPyPICaseInsensitiveMatching(t *testing.T) {
 	}
 }
 
+// Go module versions are listed with a leading "v" in the export, but the
+// go.mod extractor, the module-cache scan, and some SBOMs drop it. Every
+// spelling of the same version must match.
+func TestGoVersionSpellingMatching(t *testing.T) {
+	t.Parallel()
+
+	idx := NewEmptyMaliciousIndex()
+	addListing(idx, "go", "github.com/onuragtas/docker-env", "GHSCAN-MAL-1", "bad docker-env", false,
+		[]string{"v1.0.278", "v0.0.0-20260805040439-27421527967b", "v2.0.0+incompatible"}, time.Time{}, time.Time{})
+
+	for _, version := range []string{
+		"v1.0.278", "1.0.278",
+		"v0.0.0-20260805040439-27421527967b", "0.0.0-20260805040439-27421527967b",
+		"v2.0.0+incompatible", "2.0.0+incompatible",
+	} {
+		got := idx.Match("Go", "github.com/onuragtas/docker-env", version)
+		if len(got) != 1 {
+			t.Errorf("Match(%q) = %+v, want 1 hit", version, got)
+		}
+
+		vulns := idx.QueryLocal("go", "github.com/onuragtas/docker-env", version)
+		if len(vulns) != 1 {
+			t.Errorf("QueryLocal(%q) = %+v, want 1 hit", version, vulns)
+		}
+	}
+
+	for _, version := range []string{"v1.0.279", "1.0.279", "", "v", "1.0.2780"} {
+		if got := idx.Match("Go", "github.com/onuragtas/docker-env", version); len(got) != 0 {
+			t.Errorf("Match(%q) = %+v, want clean", version, got)
+		}
+	}
+}
+
+// The "v" tolerance is specific to Go; other ecosystems keep exact matching.
+func TestVersionPrefixNotStrippedOutsideGo(t *testing.T) {
+	t.Parallel()
+
+	idx := NewEmptyMaliciousIndex()
+
+	addListing(idx, "npm", "pinned", "MAL-NPM-1", "bad pinned", false, []string{"1.0.0"}, time.Time{}, time.Time{})
+
+	if got := idx.Match("npm", "pinned", "v1.0.0"); len(got) != 0 {
+		t.Fatalf("npm v-prefixed version must not match 1.0.0, got %+v", got)
+	}
+}
+
+// An empty affected version in a record must not match a different version:
+// the lookup of a Go version's other spelling is skipped when there is none.
+func TestEmptyAffectedVersionDoesNotMatchOtherVersions(t *testing.T) {
+	t.Parallel()
+
+	idx := NewEmptyMaliciousIndex()
+
+	addListing(idx, "npm", "pinned", "MAL-NPM-2", "bad pinned", false, []string{"1.0.0", ""}, time.Time{}, time.Time{})
+	addListing(idx, "go", "example.com/pinned", "MAL-GO-2", "bad pinned", false,
+		[]string{"v1.0.0", ""}, time.Time{}, time.Time{})
+
+	if got := idx.Match("npm", "pinned", "2.0.0"); len(got) != 0 {
+		t.Errorf("npm Match(2.0.0) = %+v, want clean", got)
+	}
+
+	if got := idx.Match("Go", "example.com/pinned", "v"); len(got) != 0 {
+		t.Errorf("Go Match(v) = %+v, want clean", got)
+	}
+
+	if got := idx.QueryLocal("npm", "pinned", "2.0.0"); len(got) != 0 {
+		t.Errorf("npm QueryLocal(2.0.0) = %+v, want clean", got)
+	}
+
+	if got := idx.Match("npm", "pinned", "1.0.0"); len(got) != 1 {
+		t.Errorf("npm Match(1.0.0) = %+v, want 1 hit", got)
+	}
+}
+
 // TestAddRecordNoVersionCoverage guards the fsevents-style false positive: the
 // export drops upstream OSV ranges, so a ranged advisory arrives as
 // all_versions=false with an empty affected_versions list. Such a record must

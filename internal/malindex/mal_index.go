@@ -579,9 +579,11 @@ func (idx *MaliciousIndex) QueryLocal(ecosystem, name, version string) []*Vulner
 		return nil
 	}
 	eco, pkgName := splitPackageKey(key)
+	alt := goVersionAlias(ecosystem, version)
 	out := make([]*Vulnerability, 0, len(candidates))
+
 	for _, pv := range candidates {
-		if version != "" && !pv.matches(version) {
+		if version != "" && !pv.matches(version) && (alt == "" || !pv.matches(alt)) {
 			continue
 		}
 		out = append(out, pv.toVulnerability(pv.ID, eco, pkgName))
@@ -735,9 +737,12 @@ func (idx *MaliciousIndex) Match(ecosystem, name, version string) []MalMatch {
 	if len(candidates) == 0 {
 		return nil
 	}
+
+	alt := goVersionAlias(ecosystem, version)
 	out := make([]MalMatch, 0, len(candidates))
+
 	for _, pv := range candidates {
-		if pv.matches(version) {
+		if pv.matches(version) || (alt != "" && pv.matches(alt)) {
 			out = append(out, MalMatch{
 				ID:        pv.ID,
 				Summary:   pv.Summary,
@@ -754,6 +759,23 @@ func (idx *MaliciousIndex) PackageCount() int {
 		return 0
 	}
 	return len(idx.byPackage)
+}
+
+// goVersionAlias returns the other spelling of a Go module version, or "" for
+// any other ecosystem or an empty version. The export lists Go versions with a
+// leading "v" (v1.2.3), but the go.mod extractor and the module-cache scan
+// drop it (1.2.3), so both spellings must match.
+func goVersionAlias(ecosystem, version string) string {
+	if version == "" || NormalizeEcosystem(ecosystem) != "Go" {
+		return ""
+	}
+
+	bare, ok := strings.CutPrefix(version, "v")
+	if ok {
+		return bare
+	}
+
+	return "v" + version
 }
 
 func (pv malPackageVuln) matches(version string) bool {
