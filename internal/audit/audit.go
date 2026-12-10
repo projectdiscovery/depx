@@ -49,8 +49,8 @@ type Finding struct {
 	Version    string    `json:"version"`
 	IDs        []string  `json:"ids"`
 	Summary    string    `json:"summary,omitempty"`
-	Published  time.Time `json:"published_at,omitempty"`
-	ModifiedAt time.Time `json:"modified_at,omitempty"`
+	Published  time.Time `json:"published_at,omitzero"` //nolint:tagliatelle // wire format is snake_case
+	ModifiedAt time.Time `json:"modified_at,omitzero"`  //nolint:tagliatelle // wire format is snake_case
 	Source     string    `json:"source,omitempty"`
 	SourceType string    `json:"source_type,omitempty"`
 	Lockfile   string    `json:"lockfile,omitempty"`
