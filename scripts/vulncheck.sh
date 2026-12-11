@@ -5,15 +5,26 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
-out="$(mktemp)"
-trap 'rm -f "$out"' EXIT
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+out="$tmp/out"
 
-# go run propagates non-zero as its own exit code; parse output instead.
-go run golang.org/x/vuln/cmd/govulncheck@v1.3.0 ./... >"$out" 2>&1 || true
+# go run reports every non-zero exit of the program as status 1, so build
+# govulncheck and run it directly to read its own status (#43).
+GOBIN="$tmp" go install golang.org/x/vuln/cmd/govulncheck@v1.3.0
+
+status=0
+"$tmp/govulncheck" ./... >"$out" 2>&1 || status=$?
 cat "$out"
 
-if ! grep -q '^Vulnerability #' "$out"; then
+# govulncheck exits 3 when the code calls a vulnerable symbol, 0 when it calls
+# none, and anything else on a load, database, or usage error.
+if [[ "$status" -eq 0 ]]; then
 	exit 0
+fi
+if [[ "$status" -ne 3 ]]; then
+	echo "govulncheck: failed with exit status $status" >&2
+	exit "$status"
 fi
 
 # OpenPGP is reached through the existing self-update implementation. The
