@@ -8,8 +8,11 @@ var RootNames = []string{
 	"npm-shrinkwrap.json",
 	"yarn.lock",
 	"pnpm-lock.yaml",
+	"bun.lock",
 	"poetry.lock",
 	"pipfile.lock",
+	"uv.lock",
+	"pdm.lock",
 	"go.mod",
 	"cargo.lock",
 	"gemfile.lock",
@@ -35,9 +38,9 @@ func IsRootName(name string) bool {
 // Ecosystem returns the OSV ecosystem label for a root lockfile name.
 func Ecosystem(name string) string {
 	switch strings.ToLower(name) {
-	case "package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml":
+	case "package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock":
 		return "npm"
-	case "poetry.lock", "pipfile.lock":
+	case "poetry.lock", "pipfile.lock", "uv.lock", "pdm.lock":
 		return "PyPI"
 	case "go.mod", "go.sum":
 		return "Go"
