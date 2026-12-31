@@ -12,3 +12,18 @@ func TestMavenLockfiles(t *testing.T) {
 		}
 	}
 }
+
+func TestUvPdmBunLockfiles(t *testing.T) {
+	for name, want := range map[string]string{
+		"uv.lock":  "PyPI",
+		"pdm.lock": "PyPI",
+		"bun.lock": "npm",
+	} {
+		if !IsRootName(name) {
+			t.Fatalf("%q should be a root lockfile", name)
+		}
+		if got := Ecosystem(name); got != want {
+			t.Fatalf("Ecosystem(%q) = %q, want %s", name, got, want)
+		}
+	}
+}

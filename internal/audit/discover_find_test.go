@@ -69,6 +69,7 @@ func TestDiscoverLockfilesUnixMatchesNamesCaseInsensitively(t *testing.T) {
 		"package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml",
 		"poetry.lock", "Pipfile.lock", "go.mod", "Cargo.lock", "Gemfile.lock",
 		"pom.xml", "gradle.lockfile", "buildscript-gradle.lockfile",
+		"uv.lock", "pdm.lock", "bun.lock",
 		"PIPFILE.LOCK", "CARGO.LOCK", "GEMFILE.LOCK",
 	}
 	root := t.TempDir()
